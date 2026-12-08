@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Keep your vacation dates, activities, and stays together.">
+  <meta name="referrer" content="no-referrer">
   <meta name="theme-color" content="#eff4fb">
   <title>Vacation Planner</title>
   <link rel="stylesheet" href="./planner.css">
@@ -35,6 +36,7 @@
           <h1>Vacation planner</h1>
         </div>
         <button type="button" class="secondary-button" id="sign-out">Sign out</button>
+        <button type="button" class="secondary-button" id="share-planner" hidden>Share saved plans</button>
       </header>
       <div class="flight-strip" id="flights" aria-label="Flights"></div>
     <div class="workspace">
@@ -108,6 +110,20 @@
     </div>
     </div>
   </main>
+
+  <dialog class="share-dialog" id="share-dialog" aria-labelledby="share-title">
+    <h2 id="share-title">Share a copy</h2>
+    <p>Anyone with this link can open a copy of the calendar and its saved plans.</p>
+    <label class="field">
+      <span class="sr-only">Share link</span>
+      <input id="share-link" type="text" readonly>
+    </label>
+    <form method="dialog" class="save-actions">
+      <button type="button" class="primary-button" id="copy-link">Copy link</button>
+      <button class="secondary-button">Done</button>
+    </form>
+    <p class="storage-status" id="share-status" role="status"></p>
+  </dialog>
 
   <template id="activity-row">
     <div class="activity">

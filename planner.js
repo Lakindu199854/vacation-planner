@@ -1,4 +1,5 @@
 import { supabaseUrl, supabasePublishableKey } from "./config.js";
+import { openSharedPlan } from "./shared-plan.js";
 
 const get = (id) => document.getElementById(id);
 const loginPanel = get("login-panel");
@@ -20,6 +21,9 @@ const saveButton = get("save-day");
 const reloadButton = get("reload-day");
 const storageStatus = get("storage-status");
 const signOutButton = get("sign-out");
+const shareButton = get("share-planner");
+const shareDialog = get("share-dialog");
+const shareLink = get("share-link");
 const kindLabels = { weekday: "Other weekday", leave: "Work leave", weekend: "Weekend", holiday: "Holiday" };
 const dayFormat = new Intl.DateTimeFormat("en-US", { weekday: "long", month: "long", day: "numeric", timeZone: "UTC" });
 const monthFormat = new Intl.DateTimeFormat("en-US", { month: "short", timeZone: "UTC" });
@@ -33,6 +37,7 @@ const drafts = new Map();
 const conflicts = new Set();
 const messages = new Map();
 let supabase;
+let sharedPlan;
 let ownerId;
 let selectedDate;
 let saving = false;
@@ -104,7 +109,8 @@ function showSaveStatus() {
   signOutButton.disabled = saving;
   reloadButton.hidden = !conflicted;
   reloadButton.disabled = saving;
-  setStatus(storageStatus, message?.text || (drafts.has(selectedDate) ? "Unsaved changes" : "Plans are stored in Supabase."), message?.error);
+  const savedMessage = sharedPlan ? "Plans save in this browser." : "Plans are stored in Supabase.";
+  setStatus(storageStatus, message?.text || (drafts.has(selectedDate) ? "Unsaved changes" : savedMessage), message?.error);
 }
 
 function selectDay(day, focusEditor = false) {
@@ -228,22 +234,18 @@ async function saveDay(event) {
   messages.set(day, { text: "Saving…" });
   showSaveStatus();
   try {
-    const { data, error } = await supabase.from("vacation_planner_days")
-      .update({ plan: draft })
-      .eq("owner_id", ownerId)
-      .eq("day", day)
-      .eq("revision", dates.get(day).revision)
-      .select(fields)
-      .maybeSingle();
-    if (error) throw error;
+    const row = dates.get(day);
+    const data = sharedPlan ? sharedPlan.save(row, draft) : await saveCloudDay(row, draft);
     if (!data) {
       conflicts.add(day);
-      messages.set(day, { text: "This day changed on another device. Keep a copy of your draft before loading the saved version.", error: true });
+      const change = sharedPlan ? "This day changed in another tab." : "This day changed on another device.";
+      messages.set(day, { text: change + " Keep a copy of your draft before loading the saved version.", error: true });
       return;
     }
     dates.set(day, data);
     if (drafts.get(day) === draft) drafts.delete(day);
-    messages.set(day, { text: drafts.has(day) ? "New changes still need to be saved." : "Saved to Supabase." });
+    const savedMessage = sharedPlan ? "Saved in this browser." : "Saved to Supabase.";
+    messages.set(day, { text: drafts.has(day) ? "New changes still need to be saved." : savedMessage });
     updateCell(day);
   } catch {
     messages.set(day, { text: "Could not save. Your draft is still here. Try again.", error: true });
@@ -253,15 +255,32 @@ async function saveDay(event) {
   }
 }
 
+async function saveCloudDay(row, draft) {
+  const { data, error } = await supabase.from("vacation_planner_days")
+    .update({ plan: draft })
+    .eq("owner_id", ownerId)
+    .eq("day", row.day)
+    .eq("revision", row.revision)
+    .select(fields)
+    .maybeSingle();
+  if (error) throw error;
+  return data;
+}
+
+async function loadCloudDay(day) {
+  const { data, error } = await supabase.from("vacation_planner_days")
+    .select(fields).eq("owner_id", ownerId).eq("day", day).single();
+  if (error) throw error;
+  return data;
+}
+
 async function reloadDay() {
   const day = selectedDate;
   if (saving || !conflicts.has(day) || !window.confirm("Discard this draft and load the saved version?")) return;
   saving = true;
   showSaveStatus();
   try {
-    const { data, error } = await supabase.from("vacation_planner_days")
-      .select(fields).eq("owner_id", ownerId).eq("day", day).single();
-    if (error) throw error;
+    const data = sharedPlan ? sharedPlan.reload(dates.get(day)) : await loadCloudDay(day);
     dates.set(day, data);
     drafts.delete(day);
     conflicts.delete(day);
@@ -300,8 +319,12 @@ async function openCalendar(user) {
     return;
   }
   ownerId = user.id;
-  buildCalendar(data);
-  selectDay(data.find((row) => row.flight_time)?.day || data[0].day);
+  displayCalendar(data);
+}
+
+function displayCalendar(rows) {
+  buildCalendar(rows);
+  selectDay(rows.find((row) => row.flight_time)?.day || rows[0].day);
   loginPanel.hidden = true;
   planner.hidden = false;
 }
@@ -336,6 +359,29 @@ signOutButton.addEventListener("click", async () => {
     setStatus(loginStatus, "Signed out.");
   }
 });
+shareButton.addEventListener("click", () => {
+  setStatus(get("share-status"), "");
+  try {
+    shareLink.value = sharedPlan.link(dates.values());
+    shareLink.hidden = false;
+    get("copy-link").disabled = false;
+  } catch {
+    shareLink.value = "";
+    shareLink.hidden = true;
+    get("copy-link").disabled = true;
+    setStatus(get("share-status"), "Your saved plans are too large for one link.", true);
+  }
+  shareDialog.showModal();
+});
+get("copy-link").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(shareLink.value);
+    setStatus(get("share-status"), "Link copied.");
+  } catch {
+    shareLink.select();
+    setStatus(get("share-status"), "Copy the selected link.");
+  }
+});
 window.addEventListener("beforeunload", (event) => {
   if (!drafts.size) return;
   event.preventDefault();
@@ -343,6 +389,20 @@ window.addEventListener("beforeunload", (event) => {
 });
 
 async function start() {
+  const shareParams = new URLSearchParams(location.hash.slice(1));
+  if (shareParams.has("plan")) {
+    loginForm.hidden = true;
+    try {
+      sharedPlan = await openSharedPlan(shareParams.get("plan"));
+      signOutButton.hidden = true;
+      shareButton.hidden = false;
+      displayCalendar(sharedPlan.rows);
+    } catch {
+      loginPanel.querySelector("p").textContent = "This calendar could not be opened.";
+      setStatus(loginStatus, "Check that you have the full share link.", true);
+    }
+    return;
+  }
   if (!supabaseUrl || !supabasePublishableKey) {
     loginForm.hidden = true;
     setStatus(loginStatus, "Supabase setup is pending.");

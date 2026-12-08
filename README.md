@@ -2,6 +2,10 @@
 
 The website displays a color-coded calendar after sign-in. Select a date to schedule activities, record a hotel booking, or write notes. Use **Save day** to store the changes in Supabase.
 
+## Shared copies
+
+A URL with a `#plan=` fragment opens a calendar without an account. The calendar travels in that part of the URL, which the browser keeps out of the HTTP request to GitHub Pages. Anyone who receives the full link can read its contents. Edits save in that browser. **Share saved plans** makes a new copy link from the saved edits.
+
 ## Supabase setup
 
 1. Run [the schema](supabase/schema.sql) in the selected project's SQL Editor.

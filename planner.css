@@ -166,6 +166,10 @@ h2 { font-size: 1.25rem; letter-spacing: -.025em; }
 .primary-button { min-height: 2.55rem; border: 1px solid var(--accent); border-radius: .5rem; background: var(--accent); color: #fff; padding: .5rem .85rem; font-weight: 700; }
 .primary-button:disabled, .secondary-button:disabled { cursor: default; opacity: .55; }
 .save-actions { display: flex; flex-wrap: wrap; gap: .55rem; }
+.share-dialog { width: min(calc(100% - 2rem), 30rem); border: 1px solid var(--line); border-radius: 1rem; padding: 1.25rem; color: var(--ink); }
+.share-dialog::backdrop { background: #18233b66; }
+.share-dialog p, .share-dialog .field, .share-dialog .save-actions { margin-top: .75rem; }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #add-activity { margin-top: .45rem; }
 .storage-status { color: var(--secondary-text); font-size: .8rem; line-height: 1.4; }
 .storage-status[data-error="true"] { color: #982e3d; }
