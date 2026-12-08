@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Keep your vacation dates, activities, and stays together.">
+  <meta name="theme-color" content="#eff4fb">
+  <title>Vacation Planner</title>
+  <link rel="stylesheet" href="./planner.css">
+</head>
+<body>
+  <main>
+    <section class="panel login" id="login-panel" aria-labelledby="login-title">
+      <h1 id="login-title">Vacation planner</h1>
+      <p>Sign in to see your calendar and saved plans.</p>
+      <form class="editor-form" id="login-form">
+        <div class="field">
+          <label for="email">Email</label>
+          <input id="email" type="email" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input id="password" type="password" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="primary-button">Sign in</button>
+      </form>
+      <p class="storage-status" id="login-status" role="status"></p>
+    </section>
+    <noscript>Enable JavaScript to open the vacation planner.</noscript>
+
+    <div id="planner" hidden>
+      <header class="masthead">
+        <div>
+          <p class="trip-dates" id="trip-dates"></p>
+          <h1>Vacation planner</h1>
+        </div>
+        <button type="button" class="secondary-button" id="sign-out">Sign out</button>
+      </header>
+      <div class="flight-strip" id="flights" aria-label="Flights"></div>
+    <div class="workspace">
+      <section class="panel calendar" aria-labelledby="calendar-title">
+        <div class="calendar-header">
+          <h2 id="calendar-title">Calendar</h2>
+          <p class="instruction">Select a date to edit its plans.</p>
+        </div>
+        <ul class="legend" aria-label="Calendar colors">
+          <li><span class="swatch" data-kind="weekday" aria-hidden="true"></span>Other weekday</li>
+          <li><span class="swatch" data-kind="leave" aria-hidden="true"></span>Work leave</li>
+          <li><span class="swatch" data-kind="weekend" aria-hidden="true"></span>Weekend</li>
+          <li><span class="swatch" data-kind="holiday" aria-hidden="true"></span>Holiday</li>
+          <li><span class="swatch" data-kind="flight" aria-hidden="true"></span>Flight</li>
+        </ul>
+        <div class="weekdays" aria-hidden="true">
+          <span>Mon</span><span>Tue</span><span>Wed</span><span>Thu</span><span>Fri</span><span>Sat</span><span>Sun</span>
+        </div>
+        <div class="calendar-days" id="calendar-days"></div>
+      </section>
+
+      <section class="panel editor" id="day-editor" aria-labelledby="selected-date">
+        <header class="editor-header">
+          <h2 id="selected-date" tabindex="-1"></h2>
+          <p id="selected-context"></p>
+        </header>
+        <form class="editor-form" id="editor-form">
+          <div class="field">
+            <label for="availability">Availability</label>
+            <select id="availability">
+              <option value="">Use calendar default</option>
+              <option value="weekday">Other weekday</option>
+              <option value="leave">Work leave</option>
+              <option value="weekend">Weekend</option>
+              <option value="holiday">Holiday</option>
+            </select>
+          </div>
+
+          <fieldset class="activity-section">
+            <legend>Activities</legend>
+            <div class="activities" id="activities"></div>
+            <button type="button" class="secondary-button" id="add-activity">Add activity</button>
+          </fieldset>
+
+          <div class="stay">
+            <div class="field">
+              <label for="hotel">Hotel or stay</label>
+              <input id="hotel" type="text" maxlength="180" placeholder="Hotel name">
+            </div>
+            <div class="field">
+              <label for="booking">Booking</label>
+              <select id="booking">
+                <option value="">Select status</option>
+                <option value="To book">To book</option>
+                <option value="Booked">Booked</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="field">
+            <label for="notes">Notes</label>
+            <textarea id="notes" rows="3" maxlength="4000" placeholder="Transport, reservations, or reminders"></textarea>
+          </div>
+          <div class="save-actions">
+            <button type="submit" class="primary-button" id="save-day" disabled>Save day</button>
+            <button type="button" class="secondary-button" id="reload-day" hidden>Use saved version</button>
+          </div>
+          <p class="storage-status" id="storage-status" role="status"></p>
+        </form>
+      </section>
+    </div>
+    </div>
+  </main>
+
+  <template id="activity-row">
+    <div class="activity">
+      <input type="time" class="activity-time" aria-label="Activity time">
+      <input type="text" class="activity-name" aria-label="Activity" maxlength="180" placeholder="Add a plan">
+      <button type="button" class="secondary-button remove-activity" aria-label="Remove activity">×</button>
+    </div>
+  </template>
+
+  <script type="module" src="./planner.js"></script>
+</body>
+</html>
